@@ -1,19 +1,15 @@
 package y2026.day01
 
-import org.junit.jupiter.api.Assertions.assertEquals
+import PuzzleTest
 import org.junit.jupiter.api.Test
+import template.Puzzle
 
-internal class Day01Test {
+class Day01Test : PuzzleTest<Int, Int>() {
 
-    private val day = Day01()
-
-    @Test
-    fun solvePartOne() {
-        assertEquals(51261734, day.solvePartOne())
-    }
+    override val puzzle: () -> Puzzle<Int, Int> = { Day01() }
 
     @Test
-    fun solvePartTwo() {
-        assertEquals(317759715, day.solvePartTwo())
+    fun `test y2026d01`() {
+        runTest(51261734, 317759715)
     }
 }
