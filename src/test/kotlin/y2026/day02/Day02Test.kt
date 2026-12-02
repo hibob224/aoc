@@ -10,6 +10,6 @@ class Day02Test : PuzzleTest<Int, Int>() {
 
     @Test
     fun `test y2026d02`() {
-        runTest(0, 0)
+        runTest(3527, 5851)
     }
 }
