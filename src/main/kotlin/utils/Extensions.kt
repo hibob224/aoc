@@ -210,3 +210,13 @@ inline fun <T, V> zip(vararg lists: List<T>, transform: (List<T>) -> V): List<V>
     }
     return list
 }
+
+//region Number parsing
+private val numberRegex = Regex("-?\\d+")
+
+/** Every integer in the string, including negatives: `"pos=<1,-2>, r=3".ints() == [1, -2, 3]`. */
+fun String.ints(): List<Int> = numberRegex.findAll(this).map { it.value.toInt() }.toList()
+
+/** Every integer in the string as a Long, including negatives. */
+fun String.longs(): List<Long> = numberRegex.findAll(this).map { it.value.toLong() }.toList()
+//endregion

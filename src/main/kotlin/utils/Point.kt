@@ -4,11 +4,14 @@ import java.util.*
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.pow
+import kotlin.math.sign
 import kotlin.math.sqrt
 
 data class Point(val x: Int, val y: Int) {
 
     companion object {
+        val ORIGIN = Point(0, 0)
+
         val neighbourDirections =
             mutableListOf(Point(x = 0, y = 1), Point(x = 0, y = -1), Point(x = 1, y = 0), Point(x = -1, y = 0))
         val diagonalNeighbourDirections =
@@ -60,6 +63,54 @@ data class Point(val x: Int, val y: Int) {
     operator fun plus(other: Point) = Point(other.x + x, other.y + y)
 
     operator fun minus(other: Point) = Point(x - other.x, y - other.y)
+
+    operator fun times(k: Int) = Point(x * k, y * k)
+
+    operator fun unaryMinus() = Point(-x, -y)
+
+    operator fun plus(direction: Direction) = this + direction.delta
+
+    /** Moves [steps] in [direction]. */
+    fun move(direction: Direction, steps: Int = 1) = this + direction.delta * steps
+
+    /** Wraps into a `width × height` grid, handling negative coordinates. */
+    fun mod(width: Int, height: Int) = Point(x.mod(width), y.mod(height))
+
+    /** Rotates 90° clockwise around the origin (y-down grid: N → E → S → W). */
+    fun rotateCw() = Point(-y, x)
+
+    /** Rotates 90° anticlockwise around the origin (y-down grid: N → W → S → E). */
+    fun rotateCcw() = Point(y, -x)
+
+    /** King-move distance: diagonal steps count as 1. */
+    fun chebyshev(other: Point): Int = maxOf(abs(x - other.x), abs(y - other.y))
+
+    /**
+     * Each component clamped to -1, 0 or 1: a single step towards wherever this vector points.
+     * Usually applied to a difference, `(target - current).sign`, to step one square toward a target.
+     *
+     * ```
+     * Point(5, -7).sign // (1, -1)
+     *
+     * // Walk from start to end, both included. Recompute the step each time: a fixed
+     * // `(end - start).sign` only lands on `end` for horizontal, vertical or 45° lines,
+     * // and loops forever otherwise.
+     * var p = start
+     * while (p != end) { visit(p); p += (end - p).sign }
+     * visit(end)
+     *
+     * // Make a follower catch up (rope tail, 2022/09)
+     * if (tail.chebyshev(head) > 1) tail += (head - tail).sign
+     * ```
+     *
+     * For other angles the walk moves diagonally until one axis lines up, then straight:
+     * (0,0) → (5,2) visits (0,0) (1,1) (2,2) (3,2) (4,2) (5,2). It always reaches the target,
+     * but not along the true line.
+     */
+    val sign: Point
+        get() = Point(x.sign, y.sign)
+
+    fun inBounds(width: Int, height: Int) = x in 0..<width && y in 0..<height
 
     override fun toString(): String = "($x, $y)"
 }
