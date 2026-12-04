@@ -36,7 +36,7 @@ object Day20 {
                     val pIndex = path.indexOf(p).inc()
                     p.neighboursInRadius(maxShortcutLength)
                         .mapNotNull {
-                            val ind = if (it == target) path.size + 1 else path.indexOf(it).takeIf { it != -1 }?.inc() ?: return@mapNotNull null
+                            val ind = path.indexOf(it).takeIf { it != -1 }?.inc() ?: return@mapNotNull null
                             val diff = ind - pIndex - p.manhattan(it)
                             Triple(p, it, diff)
                         }

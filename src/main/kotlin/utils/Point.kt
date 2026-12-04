@@ -1,6 +1,5 @@
 package utils
 
-import java.util.*
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.pow
@@ -115,69 +114,34 @@ data class Point(val x: Int, val y: Int) {
     override fun toString(): String = "($x, $y)"
 }
 
-//region A*
+//region Shortest path
 /**
- * Calculate shortest path from [start] to [end] using A*. [Score] should return a cost for moving to the new position. Return -1 if the new
- * spot is invalid (i.e. a 'wall')
+ * Cheapest path from [start] to [target] across the grid, moving in 4 directions within the given ranges. [score] returns the cost of
+ * moving to `newPos`, or -1 if it can't be entered (i.e. a 'wall'). `newTerrain` is null for positions not in the map.
+ *
+ * Returns the path (from [start] to [target], both included) and its total cost. Throws if [target] can't be reached.
  */
 fun <T> Map<Point, T>.shortestPath(
     start: Point,
     target: Point,
     gridWidthRange: IntRange = 0..keys.maxOf { it.x },
     gridHeightRange: IntRange = 0..keys.maxOf { it.y },
-    score: (currentPos: Point, newPos: Point, newTerrain: T?) -> Int = { _, _, c -> if (c == '#') -1 else 1 },
+    score: (currentPos: Point, newPos: Point, newTerrain: T?) -> Int,
 ): Pair<List<Point>, Int> {
-    val open = mutableSetOf(start)
-    val closed = mutableSetOf<Point>()
-    val cameFrom = mutableMapOf<Point, Point>()
-    val gScore = mutableMapOf(start to 0)
-    val fScore = mutableMapOf(start to heuristicDistance(start, target)).withDefault { Int.MAX_VALUE }
-
-    while (open.isNotEmpty()) {
-        val currentPos = open.minBy { fScore.getValue(it) }
-
-        if (currentPos == target) {
-            val path = generatePath(currentPos, cameFrom)
-            return Pair(path, fScore.getValue(currentPos))
-        }
-
-        open.remove(currentPos)
-        closed += currentPos
-
-        currentPos.getNeighbours()
-            .filterNot { it in closed }
+    val result = dijkstra(start, { it == target }) { current ->
+        current.getNeighbours()
             .filter { it.x in gridWidthRange && it.y in gridHeightRange }
-            .forEach { neighbour ->
-                val movementScore = score(currentPos, neighbour, get(neighbour))
-                if (movementScore == -1) return@forEach
-                val score = gScore.getValue(currentPos) + movementScore
-                if (score < gScore.getOrDefault(neighbour, Int.MAX_VALUE)) {
-                    if (!open.contains(neighbour)) {
-                        open.add(neighbour)
-                    }
-                    cameFrom[neighbour] = currentPos
-                    gScore[neighbour] = score
-                    fScore[neighbour] = score + heuristicDistance(neighbour, target)
-                }
+            .mapNotNull { next ->
+                val cost = score(current, next, get(next))
+                if (cost == -1) null else next to cost
             }
-    }
-
-    error("Couldn't find a path")
+    } ?: error("Couldn't find a path")
+    return result.path to result.cost
 }
 
-private fun generatePath(currentPos: Point, cameFrom: Map<Point, Point>): List<Point> = buildList {
-    var current = currentPos
-    while (cameFrom.containsKey(current)) {
-        current = cameFrom.getValue(current)
-        add(0, current)
-    }
-}
-
-private fun heuristicDistance(start: Point, finish: Point): Int {
-    val dx = abs(start.x - finish.x)
-    val dy = abs(start.y - finish.y)
-    return (dx + dy) + (-2) * minOf(dx, dy)
-}
+/** [shortestPath] on a character grid where every step costs 1 and [wall] can't be entered. */
+fun Map<Point, Char>.shortestPath(start: Point, target: Point, wall: Char = '#'): Pair<List<Point>, Int> =
+    shortestPath(start, target) { _, _, terrain -> if (terrain == wall) -1 else 1 }
 //endregion
 
 fun <T> List<String>.toPointGrid(mapper: (Point, Char) -> T): Map<Point, T> =
@@ -189,6 +153,44 @@ fun <T> List<String>.toPointGrid(mapper: (Point, Char) -> T): Map<Point, T> =
     }.toMap()
 
 fun List<String>.toPointGrid(): Map<Point, Char> = toPointGrid { _, c -> c }
+
+//region Grid helpers
+/** The position of the first cell holding [value], e.g. `grid.find('S')`. Throws if there isn't one. */
+fun <T> Map<Point, T>.find(value: T): Point =
+    entries.firstOrNull { it.value == value }?.key ?: error("$value not found in grid")
+
+/** Every position holding [value], e.g. `grid.findAll('#')`. */
+fun <T> Map<Point, T>.findAll(value: T): Set<Point> = filterValues { it == value }.keys
+
+/** Number of columns, assuming the grid starts at x = 0 (so this is max x + 1, not max x). */
+val <T> Map<Point, T>.width: Int get() = keys.maxOf { it.x } + 1
+
+/** Number of rows, assuming the grid starts at y = 0 (so this is max y + 1, not max y). */
+val <T> Map<Point, T>.height: Int get() = keys.maxOf { it.y } + 1
+
+/**
+ * Splits the grid into 4-connected groups of equal values (garden plots, basins, islands).
+ * Every position ends up in exactly one region. Two separate patches of the same letter are separate regions.
+ *
+ * ```
+ * // Fence price: area × perimeter, where perimeter counts edges facing out of the region (2024/12)
+ * grid.regions().sumOf { region ->
+ *     region.size * region.sumOf { p -> p.getNeighbours().count { it !in region } }
+ * }
+ *
+ * // Only the regions of one kind, e.g. islands of '#'
+ * grid.regions().filter { grid.getValue(it.first()) == '#' }
+ * ```
+ */
+fun <T> Map<Point, T>.regions(): List<Set<Point>> {
+    val seen = mutableSetOf<Point>()
+    return keys.mapNotNull { start ->
+        if (start in seen) return@mapNotNull null
+        val value = getValue(start)
+        floodFill(start) { p -> p.getNeighbours().filter { get(it) == value } }.also(seen::addAll)
+    }
+}
+//endregion
 
 fun <T> Map<Point, T>.traverse(block: (Point, T?) -> Unit) {
     val width = maxOf { it.key.x }

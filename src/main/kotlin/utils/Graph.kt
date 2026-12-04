@@ -30,7 +30,7 @@ fun <S> dijkstra(
         val (state, cost) = queue.poll()
         if (cost > dist.getValue(state)) continue // stale entry, a cheaper route was already found
         if (isEnd(state)) {
-            val path = generateSequence(state) { prev[it] }.toList().asReversed()
+            val path = generateSequence(state) { prev[it] }.toList().reversed()
             return SearchResult(state, cost, path)
         }
         for ((next, stepCost) in neighbours(state)) {
@@ -63,4 +63,57 @@ fun <S> dijkstraAll(start: S, neighbours: (S) -> Iterable<Pair<S, Int>>): Map<S,
         }
     }
     return dist
+}
+
+/**
+ * Steps from [start] to every reachable state, where each move costs 1. Use `bfs(start, next)[end]` for one distance,
+ * or the whole map for "how far is everything". States that can't be reached are missing from the map.
+ *
+ * ```
+ * // Fewest steps across a 71×71 grid avoiding walls (2024/18)
+ * val dist = bfs(Point(0, 0)) { p -> p.getNeighbours().filter { it.inBounds(71, 71) && it !in walls } }
+ * val steps = dist[Point(70, 70)] // null if blocked off
+ *
+ * // Every open tile within 20 steps of the start
+ * val nearby = bfs(grid.find('S')) { p -> p.getNeighbours().filter { grid[it] == '.' } }.filterValues { it <= 20 }
+ * ```
+ */
+fun <S> bfs(start: S, next: (S) -> Iterable<S>): Map<S, Int> {
+    val dist = mutableMapOf(start to 0)
+    val queue = ArrayDeque(listOf(start))
+    while (queue.isNotEmpty()) {
+        val state = queue.removeFirst()
+        val d = dist.getValue(state) + 1
+        for (n in next(state)) {
+            if (n !in dist) {
+                dist[n] = d
+                queue.addLast(n)
+            }
+        }
+    }
+    return dist
+}
+
+/**
+ * Every state reachable from [start], [start] included. Cheaper than [bfs] when you only need *which* states
+ * are reachable, not how far away they are.
+ *
+ * ```
+ * // Size of the basin around a low point: spread until hitting a 9 (2021/09)
+ * val basin = floodFill(lowPoint) { p -> p.getNeighbours().filter { (grid[it] ?: 9) != 9 } }
+ * basin.size
+ *
+ * // Works on any state, not just points: everything connected to "a" in a graph
+ * val group = floodFill("a") { edges.getValue(it) }
+ * ```
+ */
+fun <S> floodFill(start: S, next: (S) -> Iterable<S>): Set<S> {
+    val seen = mutableSetOf(start)
+    val stack = ArrayDeque(listOf(start))
+    while (stack.isNotEmpty()) {
+        for (n in next(stack.removeLast())) {
+            if (seen.add(n)) stack.addLast(n)
+        }
+    }
+    return seen
 }
