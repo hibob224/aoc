@@ -1,5 +1,6 @@
 package y2026.day03
 
+import template.Example
 import template.Puzzle
 import template.solve
 import utils.Point
@@ -8,6 +9,27 @@ import utils.toPointGrid
 fun main() = solve { Day03() }
 
 class Day03 : Puzzle<Int, Int>(2026, 3, example = false) {
+
+    override val examples: List<Example<Int, Int>>
+        get() = listOf(
+            expect(p1 = 1, p2 = 1),
+            expect(p1 = 1),
+            expect(p1 = 1),
+            expect(p1 = 1),
+            expect(p1 = 2),
+            expect(p1 = 2),
+            expect(p1 = 2),
+            expect(p1 = 2),
+            expect(p1 = 5),
+            expect(p1 = 30),
+            expect(p2 = 1),
+            expect(p2 = 1),
+            expect(p2 = 1),
+            expect(p2 = 6),
+            expect(p2 = 6),
+            expect(p2 = 5),
+            expect(p2 = 196),
+        )
 
     override val input = rawInput.lines().toPointGrid()
     private val trees = input.filterValues { it == '#' }.keys

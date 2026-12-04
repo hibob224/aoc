@@ -15,8 +15,8 @@ object Day08 {
         getInputFile()
             .readLines()
             .toPointGrid()
-    private val width = input.maxOf { it.key.x }
-    private val height = input.maxOf { it.key.y }
+    private val width = input.maxOf { it.key.x } + 1
+    private val height = input.maxOf { it.key.y } + 1
     private val antennas = input.filterValues { it != '.' }
 
     fun solvePartOne(): Int {
@@ -58,6 +58,5 @@ object Day08 {
             .filterKeys { it != this }
             .keys
 
-    private fun Point.inBounds(width: Int, height: Int): Boolean = x in 0..width && y in 0..height
 }
 
