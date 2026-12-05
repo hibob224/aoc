@@ -86,6 +86,45 @@ fun <T> Iterable<T>.combinations(length: Int): Sequence<List<T>> =
         }
     }
 
+/**
+ * Every ordered arrangement of this list's elements with a length in [lengths], shortest first,
+ * then in index order: `[1, 2, 3].arrangements(2..3, allowRepeats = true)` gives
+ * `[1, 1], [1, 2], [1, 3], [2, 1], ..., [3, 3], [1, 1, 1], [1, 1, 2], ...`.
+ *
+ * With [allowRepeats] false each position of the list is used at most once per arrangement
+ * (equal values at different positions still both appear). Lazy: there are n^k results per length k.
+ */
+fun <T> List<T>.arrangements(lengths: IntRange, allowRepeats: Boolean = false): Sequence<List<T>> {
+    require(lengths.first >= 0) { "Lengths must be non-negative: $lengths" }
+    return sequence {
+        for (length in lengths) {
+            if (!allowRepeats && length > size) break
+            arrange(this@arrangements, length, allowRepeats, BooleanArray(size), ArrayList(length))
+        }
+    }
+}
+
+private suspend fun <T> SequenceScope<List<T>>.arrange(
+    pool: List<T>,
+    length: Int,
+    allowRepeats: Boolean,
+    used: BooleanArray,
+    current: MutableList<T>,
+) {
+    if (current.size == length) {
+        yield(current.toList())
+        return
+    }
+    for (i in pool.indices) {
+        if (!allowRepeats && used[i]) continue
+        used[i] = true
+        current.add(pool[i])
+        arrange(pool, length, allowRepeats, used, current)
+        current.removeAt(current.lastIndex)
+        used[i] = false
+    }
+}
+
 fun roundUpToMultiple(n: Int, multipleOf: Int): Int {
     return (n + multipleOf - 1) / multipleOf * multipleOf
 }
