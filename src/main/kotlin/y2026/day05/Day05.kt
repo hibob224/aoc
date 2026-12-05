@@ -26,7 +26,21 @@ class Day05 : Puzzle<Int, Int>(2026, 5, example = false) {
     }
 
     override fun solvePartTwo(): Int {
-        return 0
+        val foundValues = mutableSetOf<String>()
+
+        fun process(x: String) {
+            if (x in foundValues) return // Already seen, we've already followed all possible paths from this value
+            foundValues += x
+            input.forEach { button ->
+                val newValue = button(x)
+                if (newValue.length > 4) return@forEach // Disallow more than 4 digits
+                process(newValue)
+            }
+        }
+
+        process("0")
+
+        return foundValues.sumOf { it.toInt() }
     }
 
     sealed class Button {
@@ -57,7 +71,6 @@ class Day05 : Puzzle<Int, Int>(2026, 5, example = false) {
         abstract operator fun invoke(current: String): String
 
         companion object {
-            //[9] [*9] [/2] [1->9] [oct] [bksp]
             fun from(str: String): Button {
                 val str = str.drop(1).dropLast(1)
                 return when {
