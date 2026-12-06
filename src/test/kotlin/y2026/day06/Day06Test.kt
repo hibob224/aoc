@@ -4,12 +4,12 @@ import PuzzleTest
 import org.junit.jupiter.api.Test
 import template.Puzzle
 
-class Day06Test : PuzzleTest<Int, Int>() {
+class Day06Test : PuzzleTest<Int, String>() {
 
-    override val puzzle: () -> Puzzle<Int, Int> = { Day06() }
+    override val puzzle: () -> Puzzle<Int, String> = { Day06() }
 
     @Test
     fun `test y2026d06`() {
-        runTest(596, 0)
+        runTest(596, "(46, 58)")
     }
 }
