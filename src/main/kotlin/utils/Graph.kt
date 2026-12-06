@@ -1,6 +1,7 @@
 package utils
 
 import java.util.PriorityQueue
+import kotlin.collections.ArrayDeque
 
 data class SearchResult<S>(
     /** The state that satisfied `isEnd`. */
@@ -116,4 +117,121 @@ fun <S> floodFill(start: S, next: (S) -> Iterable<S>): Set<S> {
         }
     }
     return seen
+}
+
+data class Edge<V>(val from: V, val to: V, val weight: Int = 1)
+
+/**
+ * A graph of vertices of any comparable type. Every edge has a weight (default 1) so the graph can be used for [bfs] and [dijkstra]. When
+ * [directed] is false, [addEdge] links vertices both ways. Adding an edge also adds the vertices.
+ *
+ * ```
+ * // Computers linked in pairs, e.g. "kh-tc" (2024/23)
+ * val network = buildGraph<String>(directed = false) {
+ *     input.forEach { val (a, b) = it.split("-"); addEdge(a, b) }
+ * }
+ * network.neighbours("kh")
+ *
+ * // Plugs straight into the search functions
+ * bfs("start", network::neighbours)
+ * dijkstra("start", { it == "end" }, network::weightedNeighbours)
+ * ```
+ */
+class Graph<V>(val directed: Boolean = true) {
+    private val adjacency = mutableMapOf<V, MutableMap<V, Int>>()
+
+    val vertices: Set<V> get() = adjacency.keys
+
+    /** Every edge. In an undirected graph each edge appears once, in only one direction. */
+    val edges: List<Edge<V>>
+        get() = buildList {
+            val done = mutableSetOf<V>()
+            for ((from, out) in adjacency) {
+                for ((to, weight) in out) if (directed || to !in done) add(Edge(from, to, weight))
+                done += from
+            }
+        }
+
+    /**
+     * Add [v] with no edges, returns false if it already exists
+     */
+    fun addVertex(v: V): Boolean {
+        if (v in adjacency) return false
+        adjacency[v] = mutableMapOf()
+        return true
+    }
+
+    /**
+     * Adds an edge, adding [from] and [to] as vertices if they don't already exist. Weight is replaced if edge already exists.
+     */
+    fun addEdge(from: V, to: V, weight: Int = 1) {
+        addVertex(from)
+        addVertex(to)
+        adjacency.getValue(from)[to] = weight
+        if (!directed) adjacency.getValue(to)[from] = weight
+    }
+
+    fun addEdge(edge: Edge<V>) = addEdge(edge.from, edge.to, edge.weight)
+
+    /**
+     * Remove the edge, both directions if [directed] is false. Returns false if the edge didn't exist
+     */
+    fun removeEdge(from: V, to: V): Boolean {
+        val removed = adjacency[from]?.remove(to) != null
+        if (!directed) adjacency[to]?.remove(from)
+        return removed
+    }
+
+    /**
+     * Removes [v] and every edge to or from it, returns false if it didn't exist
+     */
+    fun removeVertex(v: V): Boolean {
+        if (adjacency.remove(v) == null) return false
+        adjacency.values.forEach { it.remove(v) }
+        return true
+    }
+
+    operator fun contains(v: V) = v in adjacency
+
+    fun hasEdge(from: V, to: V) = adjacency[from]?.containsKey(to) == true
+
+    /**
+     * Weight of the edge, or null if the edge doesn't exist
+     */
+    fun weight(from: V, to: V): Int? = adjacency[from]?.get(to)
+
+    /**
+     * Vertices reachable from [v], or empty
+     */
+    fun neighbours(v: V): Set<V> = adjacency[v]?.keys ?: emptySet()
+
+    /**
+     * [neighbours], and the weight of their edges. Can be used for [dijkstra]
+     */
+    fun weightedNeighbours(v: V): List<Pair<V, Int>> = adjacency[v]?.map { (to, w) -> to to w } ?: emptyList()
+
+    /**
+     * Vertices with an edge into [v], same as [neighbours] when [directed] is false
+     */
+    fun predecessors(v: V): Set<V> = if (!directed) neighbours(v) else adjacency.filterValues { v in it }.keys
+
+    override fun toString() = adjacency.entries.joinToString("\n") { (v, out) -> "$v -> ${out.keys}" }
+}
+
+/** Creates a [Graph] and fills it in [block]. */
+fun <V> buildGraph(directed: Boolean = true, block: Graph<V>.() -> Unit): Graph<V> = Graph<V>(directed).apply(block)
+
+/**
+ * Turns an adjacency map, each vertex mapped to the vertices it points to, into a [Graph] with weight 1 on every edge.
+ *
+ * ```
+ * // "7-8", "6-9,8": each vertex followed by the vertices it leads to
+ * val graph = input.associate { val (a, b) = it.split("-"); a to b.split(",") }.toGraph()
+ * ```
+ */
+fun <V> Map<V, Iterable<V>>.toGraph(directed: Boolean = true): Graph<V> = buildGraph(directed) {
+    for ((from, tos) in this@toGraph) {
+        addVertex(from)
+        tos.forEach { addEdge(from, it) }
+    }
 }
