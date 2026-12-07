@@ -11,6 +11,6 @@ class Day07Test : PuzzleTest<Point, Point>() {
 
     @Test
     fun `test y2026d07`() {
-        runTest(Point(16372, 16681), Point(0, 0))
+        runTest(Point(16372, 16681), Point(17808, 14704))
     }
 }
