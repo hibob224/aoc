@@ -39,6 +39,8 @@ data class Point(val x: Int, val y: Int) {
 
     fun euclidean(other: Point): Double = sqrt((other.x - x).toDouble().pow(2) + (other.y - y).toDouble().pow(2))
 
+    fun midpoint(other: Point) = Point((x + other.x) / 2, (y + other.y) / 2)
+
     fun getNeighbours(diagonal: Boolean = false): List<Point> = if (diagonal) {
         neighbourDirections + diagonalNeighbourDirections
     } else {
