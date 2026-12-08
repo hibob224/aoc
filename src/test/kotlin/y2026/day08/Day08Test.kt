@@ -10,6 +10,6 @@ class Day08Test : PuzzleTest<String, String>() {
 
     @Test
     fun `test y2026d08`() {
-        runTest("kmtfcdmtqtqwcdmk", "")
+        runTest("kmtfcdmtqtqwcdmk", "cftmkfqwmdcmkfqw")
     }
 }
