@@ -202,7 +202,7 @@ fun <T> Map<Point, T>.traverse(block: (Point, T?) -> Unit) {
     }
 }
 
-fun Map<Point, Char>.printGrid(default: Char = '.') {
+fun Map<Point, Any>.printGrid(default: Char = '.') {
     val width = maxOf { it.key.x }
     val height = maxOf { it.key.y }
 
