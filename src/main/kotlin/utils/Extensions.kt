@@ -164,6 +164,7 @@ fun <T> List<T?>.groupOnNulls(): List<List<T>> = buildList {
 
 fun Iterable<Int>.product(): Int = reduce(Int::times)
 fun Iterable<Long>.product(): Long = reduce(Long::times)
+fun <T> Iterable<T>.product(block: (T) -> Long): Long = map(block).product()
 
 fun JsonArray.transform(): List<Any> = map {
     if (it is JsonArray) {
