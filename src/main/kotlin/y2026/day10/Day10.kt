@@ -3,16 +3,13 @@ package y2026.day10
 import template.Example
 import template.Puzzle
 import template.solve
-import utils.dijkstra
-import utils.findAll
-import utils.product
-import utils.toPointGrid
+import utils.*
 
 fun main() = solve { Day10() }
 
 class Day10 : Puzzle<Long, Long>(2026, 10, example = false) {
 
-    override val examples: List<Example<Long, Long>> = listOf(expect(p1 = 48384))
+    override val examples: List<Example<Long, Long>> = listOf(expect(p1 = 48384, p2 = 0))
 
     override val input = rawInput
         .split("\n\n")
@@ -36,6 +33,27 @@ class Day10 : Puzzle<Long, Long>(2026, 10, example = false) {
     }
 
     override fun solvePartTwo(): Long {
-        return 0
+        return input.product { grid ->
+            val endState = grid.findAll('S')
+            val robots = grid.findAll('@')
+
+            val distToS: Map<Point, Int> = endState
+                .map { s -> bfs(s) { p -> p.getNeighbours().filter { grid[it] != '#' } } }
+                .reduce { a, b -> a + b }
+
+            aStar(
+                start = robots,
+                isEnd = { it == endState },
+                heuristic = { positions -> positions.maxOf { distToS.getValue(it) } },
+                neighbours = { positions ->
+                    Direction.entries.map { d ->
+                        positions.map { p ->
+                            val n = p + d
+                            if (grid[n] == '#') p else n
+                        }.toSet() to 1
+                    }
+                }
+            )!!.cost.toLong()
+        }
     }
 }

@@ -66,6 +66,36 @@ fun <S> dijkstraAll(start: S, neighbours: (S) -> Iterable<Pair<S, Int>>): Map<S,
     return dist
 }
 
+fun <S> aStar(
+    start: S,
+    isEnd: (S) -> Boolean,
+    heuristic: (S) -> Int,
+    neighbours: (S) -> Iterable<Pair<S, Int>>,
+): SearchResult<S>? {
+    val dist = mutableMapOf(start to 0)
+    val prev = mutableMapOf<S, S>()
+    val queue = PriorityQueue<Triple<S, Int, Int>>(compareBy { it.third }) // state, cost, cost + estimate
+    queue += Triple(start, 0, heuristic(start))
+
+    while (queue.isNotEmpty()) {
+        val (state, cost, _) = queue.poll()
+        if (cost > dist.getValue(state)) continue
+        if (isEnd(state)) {
+            val path = generateSequence(state) { prev[it] }.toList().reversed()
+            return SearchResult(state, cost, path)
+        }
+        for ((next, stepCost) in neighbours(state)) {
+            val newCost = cost + stepCost
+            if (newCost < (dist[next] ?: Int.MAX_VALUE)) {
+                dist[next] = newCost
+                prev[next] = state
+                queue += Triple(next, newCost, newCost + heuristic(next))
+            }
+        }
+    }
+    return null
+}
+
 /**
  * Steps from [start] to every reachable state, where each move costs 1. Use `bfs(start, next)[end]` for one distance,
  * or the whole map for "how far is everything". States that can't be reached are missing from the map.
