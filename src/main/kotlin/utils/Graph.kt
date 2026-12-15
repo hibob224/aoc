@@ -66,6 +66,26 @@ fun <S> dijkstraAll(start: S, neighbours: (S) -> Iterable<Pair<S, Int>>): Map<S,
     return dist
 }
 
+/** [dijkstraAll] for costs that can overflow an Int. */
+fun <S> dijkstraAllLong(start: S, neighbours: (S) -> Iterable<Pair<S, Long>>): Map<S, Long> {
+    val dist = mutableMapOf(start to 0L)
+    val queue = PriorityQueue<Pair<S, Long>>(compareBy { it.second })
+    queue += start to 0L
+
+    while (queue.isNotEmpty()) {
+        val (state, cost) = queue.poll()
+        if (cost > dist.getValue(state)) continue
+        for ((next, stepCost) in neighbours(state)) {
+            val newCost = cost + stepCost
+            if (newCost < (dist[next] ?: Long.MAX_VALUE)) {
+                dist[next] = newCost
+                queue += next to newCost
+            }
+        }
+    }
+    return dist
+}
+
 fun <S> aStar(
     start: S,
     isEnd: (S) -> Boolean,
